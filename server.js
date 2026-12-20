@@ -105,9 +105,15 @@ function onMessage(c, txt) {
     if (c.room) return;
     const code = cleanCode(m.room);
     if (!code) return wsSend(c, { t: 'err', msg: 'رمز الغرفة غير صالح' });
+    // الإصلاح: اللعبة تتوقع أن معرّف اللاعب هو المعرّف الذي أرسله هو (m.id) وليس رقماً من السيرفر،
+    // وإلا تفشل كل الأشياء الموجّهة للاعب بعينه (ضرر القدرات بين اللاعبين، المضيف، من قتل الساحر...)
+    const wantId = String(m.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 16);
     let r = rooms.get(code);
+    if (r && wantId) { const old = r.players.get(wantId); if (old && old.c !== c) close(old.c); }
+    r = rooms.get(code);
     if (!r) { r = { players: new Map(), foes: [] }; rooms.set(code, r); }
     if (r.players.size >= MAX_PER_ROOM) return wsSend(c, { t: 'err', msg: 'الغرفة ممتلئة' });
+    if (wantId) c.id = wantId;
     c.room = code;
     r.players.set(c.id, { c, s: {} });
     wsSend(c, { t: 'joined', room: code, id: c.id, others: [...r.players.keys()].filter(k => k !== c.id) });
