@@ -126,7 +126,8 @@ setInterval(() => {
   for (const r of rooms.values()) {
     if (r.players.size < 2) continue;
     const all = {};
-    for (const [id, p] of r.players) all[id] = p.s;
+    // الإصلاح: لا نرسل لاعباً لم يرسل حالته بعد (كانت تصل {} فاضية فتختفي شخصيته عند الطرف الثاني)
+    for (const [id, p] of r.players) if (p.s && Object.keys(p.s).length) all[id] = p.s;
     const msg = { t: 'snap', p: all };
     for (const p of r.players.values()) wsSend(p.c, msg);
   }
